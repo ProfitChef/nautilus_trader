@@ -5571,6 +5571,7 @@ dependencies = [
  "dotenvy",
  "ed25519-dalek",
  "futures-util",
+ "indexmap 2.14.2",
  "jiff",
  "log",
  "nautilus-common",
