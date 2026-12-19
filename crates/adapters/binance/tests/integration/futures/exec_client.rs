@@ -5954,7 +5954,7 @@ async fn test_generate_mass_status_restores_completed_seed_without_duplicate_exp
     assert_eq!(positions[0].account_id, account_id);
     assert_eq!(positions[0].instrument_id, instrument_id);
     assert_eq!(positions[0].quantity, Quantity::from("0.001"));
-    assert_eq!(positions[0].avg_px_open, dec!(50000));
+    assert_eq!(positions[0].avg_px_open, 50000.0);
     assert_eq!(positions[0].events.len(), 1);
     assert_eq!(positions[0].events[0].trade_id, TradeId::from("12345678"));
 }
