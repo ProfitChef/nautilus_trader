@@ -28,6 +28,7 @@ use ahash::AHashSet;
 use anyhow::Context;
 use async_trait::async_trait;
 use dashmap::DashMap;
+use indexmap::IndexMap;
 use nautilus_common::{
     cache::fifo::FifoCache,
     clients::ExecutionClient,
@@ -3025,7 +3026,7 @@ impl ExecutionClient for BinanceFuturesExecutionClient {
         }
 
         let selector =
-            BinanceInstrumentSelector::new(&self.config.instrument_provider, self.product_type)?;
+            BinanceInstrumentSelector::new(&self.config.instrument_provider)?;
         instrument_ids.extend(
             self.http_client
                 .instrument_ids_reconciliation()

@@ -1715,10 +1715,7 @@ impl ExecutionClient for BinanceSpotExecutionClient {
             );
         }
 
-        let selector = BinanceInstrumentSelector::new(
-            &self.config.instrument_provider,
-            self.config.product_type,
-        )?;
+        let selector = BinanceInstrumentSelector::new(&self.config.instrument_provider)?;
         instrument_ids.extend(
             self.http_client
                 .instrument_ids_reconciliation()

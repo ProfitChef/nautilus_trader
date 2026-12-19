@@ -26,7 +26,7 @@ use ahash::{AHashMap, AHashSet};
 use anyhow::Context;
 use dashmap::DashMap;
 use indexmap::IndexMap;
-use jiff::{SignedDuration, Timestamp};
+use jiff::Timestamp;
 use nautilus_common::cache::InstrumentLookupError;
 use nautilus_core::{
     AtomicMap,
