@@ -38,7 +38,6 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use futures_util::{SinkExt, stream};
 #[cfg(feature = "python")]
 use nautilus_binance::common::enums::BinanceProductType;
 use nautilus_binance::{
@@ -60,6 +59,7 @@ use nautilus_binance::{
 use nautilus_common::{
     cache::Cache,
     clients::ExecutionClient,
+    clock::VirtualClock,
     live::runner::{replace_system_event_sender, set_exec_event_sender},
     messages::{
         ExecutionEvent, ExecutionReport, SystemEvent,
@@ -73,7 +73,10 @@ use nautilus_common::{
     testing::wait_until_async,
 };
 use nautilus_core::UnixNanos;
-use nautilus_live::{ExecutionClientCore, SocketReconnectRegistry, SocketReconnectRequestOutcome};
+use nautilus_live::{
+    ExecutionClientCore, SocketReconnectRegistry, SocketReconnectRequestOutcome,
+    manager::{ExecutionManager, ExecutionManagerConfig},
+};
 use nautilus_model::{
     accounts::{Account, AccountAny, CashAccount},
     enums::{
@@ -81,21 +84,24 @@ use nautilus_model::{
         TimeInForce, TriggerType,
     },
     events::{
-        AccountState, OrderAccepted, OrderCanceled, OrderEventAny, OrderFilled, OrderUpdated,
-        order::spec::{
-            OrderFilledSpec, OrderPendingCancelSpec, OrderPendingUpdateSpec, OrderUpdatedSpec,
-        },
+        AccountState, OrderAccepted, OrderEventAny,
+        order::spec::{OrderFilledSpec, OrderPendingCancelSpec, OrderPendingUpdateSpec},
     },
     identifiers::{
-        AccountId, ClientOrderId, InstrumentId, OrderListId, StrategyId, TradeId, TraderId,
-        VenueOrderId,
+        AccountId, ClientOrderId, InstrumentId, OrderListId, PositionId, StrategyId, TradeId,
+        TraderId, VenueOrderId,
     },
     instruments::{
+        Instrument,
         any::InstrumentAny,
         stubs::{crypto_perpetual_ethusdt, currency_pair_btcusdt},
     },
-    orders::{LimitOrder, Order, OrderAny, OrderList, StopLimitOrder, stubs::TestOrderEventStubs},
-    types::{AccountBalance, Money, Price, Quantity},
+    orders::{
+        LimitOrder, Order, OrderAny, OrderList, OrderTestBuilder, StopLimitOrder,
+        stubs::TestOrderEventStubs,
+    },
+    position::Position,
+    types::{AccountBalance, Currency, Money, Price, Quantity},
 };
 use nautilus_network::http::HttpClient;
 use rstest::rstest;

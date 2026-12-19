@@ -30,10 +30,11 @@ use std::{
 use axum::{
     Router,
     extract::{
-        Query, State,
+        Query, Request, State,
         ws::{Message, WebSocket, WebSocketUpgrade},
     },
-    http::{HeaderMap, StatusCode},
+    http::{HeaderMap, Method, StatusCode},
+    middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{delete, get, post},
 };
@@ -84,7 +85,7 @@ use nautilus_model::{
         TimeInForce, TrailingOffsetType, TriggerType,
     },
     events::{
-        AccountState, OrderAccepted, OrderCanceled, OrderEventAny, OrderFilled, OrderUpdated,
+        AccountState, OrderAccepted, OrderEventAny, OrderUpdated,
         order::spec::{OrderFilledSpec, OrderPendingCancelSpec, OrderPendingUpdateSpec},
     },
     identifiers::{
@@ -103,6 +104,7 @@ use nautilus_model::{
 use nautilus_network::http::HttpClient;
 use parking_lot::Mutex;
 use rstest::rstest;
+use rust_decimal_macros::dec;
 use serde_json::json;
 
 const SEED_CLIENT_ORDER_ID: &str = "completed-seed";
