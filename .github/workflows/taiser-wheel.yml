@@ -7,6 +7,11 @@
 #   code): startup reconciliation prices the synthetic opening fill ahead of a partial window, so
 #   a window that both reduces the position and adds to it restores the reported average.
 # taiser.5 merges the two branches: the first wheel that carries both changes.
+# taiser.6 (branch taiser/rc6-binance, on top of taiser.5) adds four upstream Binance adapter fixes for
+# a USD-M Futures lead account: 2aae16233 (stale listen key cleanup, #5446), 344da0462 (REST backoff
+# shared across quota scopes: 429/418), adef92b45 (REST endpoint weight accounting) and 1b143d416
+# (closed-order startup recovery). All changes stay inside crates/adapters/binance, except one
+# visibility change (HttpClient::await_rate_limits becomes pub); the OKX path is untouched.
 #
 # Builds the Python 3.13 wheels this branch ships to its consumer (Linux x86_64 for production,
 # macOS arm64 for local testing) and publishes them as a GitHub release with SHA-256 sums.
@@ -17,7 +22,7 @@ name: taiser-wheel
 on:
   workflow_dispatch:
   push:
-    branches: [taiser/rc6-upstream-fixes, taiser/rc6-recon-opening-price]
+    branches: [taiser/rc6-upstream-fixes, taiser/rc6-recon-opening-price, taiser/rc6-binance]
 
 permissions:
   contents: read
@@ -95,7 +100,7 @@ jobs:
       - name: Smoke test
         run: |
           python -m pip install dist/*.whl
-          python -c "import nautilus_trader as nt; print(nt.__version__); assert nt.__version__ == '2.0.0rc6+taiser.5'; from nautilus_trader.adapters.okx import OKXExecutionClientFactory, OKXDataClientFactory"
+          python -c "import nautilus_trader as nt; print(nt.__version__); assert nt.__version__ == '2.0.0rc6+taiser.6'; from nautilus_trader.adapters.okx import OKXExecutionClientFactory, OKXDataClientFactory; from nautilus_trader.adapters.binance import BinanceDataClientConfig, BinanceDataClientFactory, BinanceEnvironment, BinanceExecutionClientConfig, BinanceExecutionClientFactory, BinanceProductType"
 
       - name: Upload wheel
         uses: actions/upload-artifact@v4
@@ -143,6 +148,9 @@ jobs:
       # tests register a global logger and fail under plain `cargo test`.
       - name: OKX adapter
         run: cargo nextest run --locked -p nautilus-okx --no-fail-fast
+      - name: Binance adapter
+        if: ${{ !cancelled() }}
+        run: cargo nextest run --locked -p nautilus-binance --no-fail-fast
       - name: Reconciliation
         if: ${{ !cancelled() }}
         run: cargo nextest run --locked -p nautilus-execution --no-fail-fast -E 'test(reconciliation)'
@@ -192,4 +200,4 @@ jobs:
             --target "${{ github.sha }}" \
             --prerelease \
             --title "$VERSION" \
-            --notes "nautilus_trader 2.0.0rc6 with two upstream develop fixes cherry-picked: c9d6b25bd (reconciliation keeps off-tick average prices, #5276) and fb2a2b7c3 (OKX conditional order amendments via amend-algos, #5275); fork-only: the OKX order tag takes the broker code from OKX_BROKER_ID (default: the NautilusTrader code, as in taiser.3) and startup reconciliation prices the synthetic opening fill ahead of a partial window, so a window of reductions and additions restores the reported average entry price (as in taiser.4). Built from ${{ github.sha }}. SHA-256 sums in SHA256SUMS."
+            --notes "nautilus_trader 2.0.0rc6 with two upstream develop fixes cherry-picked: c9d6b25bd (reconciliation keeps off-tick average prices, #5276) and fb2a2b7c3 (OKX conditional order amendments via amend-algos, #5275); fork-only: the OKX order tag takes the broker code from OKX_BROKER_ID (default: the NautilusTrader code, as in taiser.3) and startup reconciliation prices the synthetic opening fill ahead of a partial window, so a window of reductions and additions restores the reported average entry price (as in taiser.4); four upstream Binance adapter fixes for a USD-M Futures lead account: 2aae16233 (stale listen key cleanup, #5446), 344da0462 (REST backoff shared across quota scopes, 429/418), adef92b45 (REST endpoint weight accounting), 1b143d416 (closed-order startup recovery). Built from ${{ github.sha }}. SHA-256 sums in SHA256SUMS."
